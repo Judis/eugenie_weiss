@@ -1,23 +1,111 @@
-<!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
-	</head>
-	<body>
-		<slot />
-	</body>
-</html>
+---
+import '../styles/global.css';
+import { client } from "../lib/strapi";
 
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
-</style>
+const { data: pages } = await client.collection("static-pages").find({
+  populate: "*",
+});
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Eugenie Weiss — Portfolio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/masonry-layout@4/dist/masonry.pkgd.min.js"></script>
+    <script src="https://unpkg.com/imagesloaded@5/imagesloaded.pkgd.min.js"></script>
+  </head>
+  <body class="bg-neutral-950 text-neutral-100 antialiased">
+    <div class="min-h-screen">
+      <header class="max-w-6xl mx-auto px-6 lg:px-10 py-8">
+        <div class="flex items-center justify-between">
+          <a
+            href="/"
+            class="text-xs sm:text-sm tracking-[0.32em] uppercase font-medium"
+          >
+            Eugenie Weiss
+          </a>
+
+          <nav class="hidden md:flex items-center gap-8 text-xs tracking-[0.3em] uppercase">
+            <a href="/" class="text-neutral-400 hover:text-white">Gemälde</a>
+            <a href="#kontakt" class="text-neutral-400 hover:text-white">Kontakt</a>
+          </nav>
+
+          <button
+            id="open-menu"
+            type="button"
+            class="md:hidden flex flex-col gap-1.5 cursor-pointer"
+            aria-label="Open navigation"
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+          >
+            <span class="block h-0.5 w-6 bg-white"></span>
+            <span class="block h-0.5 w-6 bg-white"></span>
+            <span class="block h-0.5 w-6 bg-white"></span>
+          </button>
+        </div>
+
+        <div
+          id="mobile-menu"
+          class="fixed inset-0 z-50 hidden md:hidden flex flex-col items-center justify-center gap-6 bg-neutral-950 text-center text-white"
+        >
+          <button
+            id="close-menu"
+            type="button"
+            class="absolute top-8 right-6 h-8 w-8 cursor-pointer"
+            aria-label="Close navigation"
+          >
+            <span class="absolute left-1/2 top-1/2 h-0.5 w-6 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-white"></span>
+            <span class="absolute left-1/2 top-1/2 h-0.5 w-6 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-white"></span>
+          </button>
+          <a href="/eugenie_weiss/" class="text-lg tracking-[0.3em] uppercase">Gemälde</a>
+          <a href="/eugenie_weiss/#kontakt" class="text-lg tracking-[0.3em] uppercase">Kontakt</a>
+        </div>
+      </header>
+
+      <main class="max-w-6xl mx-auto px-6 lg:px-10">
+				<slot />
+			</main>
+
+      <footer class="max-w-6xl mx-auto px-6 lg:px-10 py-10">
+        <div class="flex flex-col gap-6 md:flex-row md:items-center md:justify-between text-xs tracking-[0.28em] uppercase text-neutral-400">
+          <span>&copy; 2026 Eugenie Weiss</span>
+          <div class="flex items-center gap-6">
+						{pages.map((page, index) => (
+							<>
+								<a href={`/eugenie_weiss/${page.slug}`} class="hover:underline">
+									{page.title}
+								</a>
+								{index + 1 !== pages.length ? <span class="text-neutral-700">|</span> : ""}
+							</>
+						))}
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <script>
+			document.addEventListener("DOMContentLoaded", () => {			
+				/* ── Mobile menu ── */
+				const openMenu = document.getElementById("open-menu");
+				const closeMenu = document.getElementById("close-menu");
+				const mobileMenu = document.getElementById("mobile-menu");
+
+				const setMenuState = (isOpen) => {
+					mobileMenu.classList.toggle("hidden", !isOpen);
+					openMenu.setAttribute("aria-expanded", String(isOpen));
+				};
+
+				openMenu.addEventListener("click", () => setMenuState(true));
+				closeMenu.addEventListener("click", () => setMenuState(false));
+				mobileMenu.addEventListener("click", (event) => {
+					if (event.target === mobileMenu) {
+						setMenuState(false);
+					}
+				});
+			});
+    </script>
+  </body>
+</html>

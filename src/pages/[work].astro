@@ -1,0 +1,190 @@
+---
+import { client } from "../lib/strapi";
+import Layout from '../layouts/Layout.astro';
+
+export async function getStaticPaths() {
+  const { data: artworks } = await client.collection("works").find();
+
+  return artworks.map((artwork) => ({
+    params: { work: artwork.documentId },
+  }));
+}
+
+const { work } = Astro.params;
+const { data: artwork } = await client.collection("works").findOne(work, {populate: "*"});
+const { data: artworks } = await client.collection("works").find({populate: "*"});
+
+const randomArtworks = artworks
+  .filter(a => a.id !== artwork.id)
+  .sort(() => 0.5 - Math.random())
+  .slice(0, 6);
+
+const previousWork = artworks[artworks.findIndex(a => a.id === artwork.id) - 1] || null;
+const nextWork = artworks[artworks.findIndex(a => a.id === artwork.id) + 1] || null;
+
+const prefix = import.meta.env.PREFIX || ""
+---
+
+<Layout>
+  <a
+    href="/eugenie_weiss/"
+    class="inline-flex items-center gap-2 text-xs tracking-[0.3em] uppercase text-neutral-400 hover:text-white transition-colors"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+      <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd" />
+    </svg>
+    Zurück
+  </a>
+
+  <div class="mt-8 grid gap-10 lg:grid-cols-[1fr_320px] lg:gap-16">
+    <div>
+      <img
+        id="main-image"
+        class="w-full rounded-sm"
+        src={prefix + artwork.photo[0].url}
+        alt={artwork.title}
+        decoding="async"
+      />
+    </div>
+
+    <aside class="flex flex-col gap-6 lg:pt-2">
+      <h1 class="text-lg tracking-[0.2em] uppercase">{artwork.title}</h1>
+      <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
+        <dt class="text-neutral-500">Technik</dt>
+        <dd>{artwork.technique}</dd>
+        <dt class="text-neutral-500">Maße</dt>
+        <dd>{artwork.size}</dd>
+        <dt class="text-neutral-500">Jahr</dt>
+        <dd>{artwork.year}</dd>
+      </dl>
+
+      <div id="thumbs" class="grid grid-cols-3 gap-3">
+        {artwork.photo.map((photo, index) => (
+          <img
+            class={`thumb ${index === 0 ? "active" : ""} w-full rounded-sm aspect-square object-cover`}
+            src={prefix + photo.url}
+            alt={artwork.title}
+            decoding="async"
+          />
+        ))}
+      </div>
+
+    </aside>
+  </div>
+
+  <section class="mt-16 lg:mt-24">
+    <a name="kontakt"></a>
+    <h2 class="text-sm tracking-[0.4em] uppercase text-neutral-300">
+      Anfrage
+    </h2>
+    <div class="mt-8 grid gap-10 lg:grid-cols-3">
+      <form class="lg:col-span-2">
+        <div class="grid gap-6 md:grid-cols-2">
+          <div class="flex flex-col gap-2">
+            <label class="text-xs tracking-[0.3em] uppercase text-neutral-400" for="name">
+              Name
+            </label>
+            <input
+              id="name"
+              type="text"
+              class="h-12 rounded-xl bg-neutral-900/70 px-4 text-sm text-neutral-100 focus:outline-none focus:ring-2 focus:ring-neutral-700"
+            />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label class="text-xs tracking-[0.3em] uppercase text-neutral-400" for="email">
+              E-mail
+            </label>
+            <input
+              id="email"
+              type="email"
+              class="h-12 rounded-xl bg-neutral-900/70 px-4 text-sm text-neutral-100 focus:outline-none focus:ring-2 focus:ring-neutral-700"
+            />
+          </div>
+        </div>
+        <div class="mt-6 flex flex-col gap-2">
+          <label class="text-xs tracking-[0.3em] uppercase text-neutral-400" for="message">
+            Nachricht
+          </label>
+          <textarea
+            id="message"
+            rows="6"
+            class="min-h-[180px] rounded-xl bg-neutral-900/70 px-4 py-3 text-sm text-neutral-100 focus:outline-none focus:ring-2 focus:ring-neutral-700"
+          >Anfrage zu {artwork.title}</textarea>
+        </div>
+        <button
+          type="submit"
+          class="mt-6 rounded-full bg-white px-10 py-3 text-xs tracking-[0.3em] uppercase text-neutral-900"
+        >
+          Senden
+        </button>
+      </form>
+      <div class="text-sm leading-7 text-neutral-300 md:mt-28">
+        <p>
+          Fuer Bestellungen, den Kauf von Bildern, Ausstellungsanfragen
+          oder Druckanfragen nutzen Sie das Formular oder kontaktieren Sie
+          mich direkt.
+        </p>
+        <p class="mt-4"><a href="mailto:eugenie.weiss@gmail.com" class="hover:text-white">eugenie.weiss@gmail.com</a></p>
+      </div>
+    </div>
+  </section>
+
+  <nav class="mt-12 flex items-center justify-between border-t border-neutral-800 pt-8">
+    {previousWork ? (
+      <a href={`/eugenie_weiss/${previousWork.documentId}`} class="text-xs tracking-[0.3em] uppercase text-neutral-400 hover:text-white transition-colors">← Zurück</a>
+    ) : (
+      <span class="text-neutral-700 text-xs tracking-[0.3em] uppercase pointer-events-none">
+        ← Zurück
+      </span>
+    )}
+
+    {nextWork ? (
+      <a
+        href={`/eugenie_weiss/${nextWork.documentId}`}
+        class="text-xs tracking-[0.3em] uppercase text-neutral-400 hover:text-white transition-colors"
+      >
+        Weiter &rarr;
+      </a>
+    ) : (
+      <span class="text-neutral-700 text-xs tracking-[0.3em] uppercase pointer-events-none">
+        Weiter &rarr;
+      </span>
+    )}
+
+  </nav>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const openMenu = document.getElementById("open-menu");
+      const closeMenu = document.getElementById("close-menu");
+      const mobileMenu = document.getElementById("mobile-menu");
+
+      const setMenuState = (isOpen) => {
+        mobileMenu.classList.toggle("hidden", !isOpen);
+        openMenu.setAttribute("aria-expanded", String(isOpen));
+      };
+
+      openMenu.addEventListener("click", () => setMenuState(true));
+      closeMenu.addEventListener("click", () => setMenuState(false));
+      mobileMenu.addEventListener("click", (event) => {
+        if (event.target === mobileMenu) {
+          setMenuState(false);
+        }
+      });
+
+      /* ── Thumbnail switcher ── */
+      const mainImage = document.getElementById("main-image");
+      const thumbs = document.getElementById("thumbs");
+
+      thumbs.addEventListener("click", (event) => {
+        const thumb = event.target.closest(".thumb");
+        if (!thumb || thumb.classList.contains("active")) return;
+
+        thumbs.querySelector(".active").classList.remove("active");
+        thumb.classList.add("active");
+        mainImage.src = thumb.src;
+        mainImage.alt = thumb.alt;
+      });
+    });
+  </script>
+</Layout>
